@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1a1a2e;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .calculator {
+            background: #16213e;
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            width: 320px;
+        }
+
+        .display {
+            background: #0f3460;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .expression {
+            color: #a0a0b0;
+            font-size: 14px;
+            min-height: 20px;
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result {
+            color: #e0e0e0;
+            font-size: 36px;
+            font-weight: 300;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            padding: 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-weight: 500;
+        }
+
+        button:active { transform: scale(0.93); }
+
+        .btn-number { background: #1a1a3e; color: #e0e0e0; }
+        .btn-number:hover { background: #252550; }
+
+        .btn-operator { background: #e94560; color: white; }
+        .btn-operator:hover { background: #c73652; }
+
+        .btn-special { background: #0f3460; color: #e0e0e0; }
+        .btn-special:hover { background: #1a4a80; }
+
+        .btn-equals { background: #e94560; color: white; grid-column: span 2; }
+        .btn-equals:hover { background: #c73652; }
+
+        .btn-zero { grid-column: span 2; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        <div class="buttons">
+            <button class="btn-special" onclick="clearAll()">AC</button>
+            <button class="btn-special" onclick="toggleSign()">+/-</button>
+            <button class="btn-special" onclick="percentage()">%</button>
+            <button class="btn-operator" onclick="setOperator('/')">÷</button>
+
+            <button class="btn-number" onclick="appendNumber('7')">7</button>
+            <button class="btn-number" onclick="appendNumber('8')">8</button>
+            <button class="btn-number" onclick="appendNumber('9')">9</button>
+            <button class="btn-operator" onclick="setOperator('*')">×</button>
+
+            <button class="btn-number" onclick="appendNumber('4')">4</button>
+            <button class="btn-number" onclick="appendNumber('5')">5</button>
+            <button class="btn-number" onclick="appendNumber('6')">6</button>
+            <button class="btn-operator" onclick="setOperator('-')">−</button>
+
+            <button class="btn-number" onclick="appendNumber('1')">1</button>
+            <button class="btn-number" onclick="appendNumber('2')">2</button>
+            <button class="btn-number" onclick="appendNumber('3')">3</button>
+            <button class="btn-operator" onclick="setOperator('+')">+</button>
+
+            <button class="btn-number btn-zero" onclick="appendNumber('0')">0</button>
+            <button class="btn-number" onclick="appendDecimal()">.</button>
+            <button class="btn-equals" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let currentValue = '0';
+        let previousValue = '';
+        let operator = null;
+        let shouldResetDisplay = false;
+        let expressionStr = '';
+
+        function updateDisplay() {
+            document.getElementById('result').textContent = currentValue;
+            document.getElementById('expression').textContent = expressionStr;
+        }
+
+        function appendNumber(num) {
+            if (shouldResetDisplay) {
+                currentValue = num;
+                shouldResetDisplay = false;
+            } else {
+                currentValue = currentValue === '0' ? num : currentValue + num;
+            }
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (shouldResetDisplay) {
+                currentValue = '0.';
+                shouldResetDisplay = false;
+            } else if (!currentValue.includes('.')) {
+                currentValue += '.';
+            }
+            updateDisplay();
+        }
+
+        function setOperator(op) {
+            if (operator && !shouldResetDisplay) calculate(true);
+            previousValue = currentValue;
+            operator = op;
+            shouldResetDisplay = true;
+            const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+            expressionStr = previousValue + ' ' + sym[op];
+            updateDisplay();
+        }
+
+        function calculate(chaining = false) {
+            if (!operator || !previousValue) return;
+            const prev = parseFloat(previousValue);
+            const curr = parseFloat(currentValue);
+            const sym = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+            expressionStr = previousValue + ' ' + sym[operator] + ' ' + currentValue + ' =';
+
+            let result;
+            switch (operator) {
+                case '+': result = prev + curr; break;
+                case '-': result = prev - curr; break;
+                case '*': result = prev * curr; break;
+                case '/':
+                    if (curr === 0) {
+                        currentValue = 'Error';
+                        operator = null;
+                        previousValue = '';
+                        updateDisplay();
+                        return;
+                    }
+                    result = prev / curr;
+                    break;
+            }
+
+            currentValue = parseFloat(result.toFixed(10)).toString();
+            if (!chaining) { operator = null; previousValue = ''; }
+            else { previousValue = currentValue; }
+            shouldResetDisplay = true;
+            updateDisplay();
+        }
+
+        function clearAll() {
+            currentValue = '0'; previousValue = ''; operator = null;
+            shouldResetDisplay = false; expressionStr = '';
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            currentValue = (parseFloat(currentValue) * -1).toString();
+            updateDisplay();
+        }
+
+        function percentage() {
+            currentValue = (parseFloat(currentValue) / 100).toString();
+            updateDisplay();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            else if (e.key === '.') appendDecimal();
+            else if (e.key === '+') setOperator('+');
+            else if (e.key === '-') setOperator('-');
+            else if (e.key === '*') setOperator('*');
+            else if (e.key === '/') { e.preventDefault(); setOperator('/'); }
+            else if (e.key === 'Enter' || e.key === '=') calculate();
+            else if (e.key === 'Escape') clearAll();
+            else if (e.key === 'Backspace') {
+                if (!shouldResetDisplay) {
+                    currentValue = currentValue.length > 1 ? currentValue.slice(0, -1) : '0';
+                    updateDisplay();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
